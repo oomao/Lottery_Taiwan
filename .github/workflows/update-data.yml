@@ -47,6 +47,8 @@ jobs:
         run: npm ci
 
       - name: Run update (with retry)
+        id: update
+        continue-on-error: true
         run: |
           for i in 1 2 3; do
             if npm run update:all; then
@@ -57,6 +59,7 @@ jobs:
           done
           exit 1
 
+      # Heartbeat 照寫 (維持排程不被停用),但抓取失敗時最後讓 job 變紅燈
       # Heartbeat:即使資料沒變也寫入時間戳,確保每次都有 commit,
       # 避開 GitHub Actions「公開 repo 60 天無活動就停用排程」的限制
       - name: Write heartbeat
@@ -75,3 +78,9 @@ jobs:
             git commit -m "chore: update lottery data ($(date -u +%Y-%m-%d))"
             git push
           fi
+
+      - name: Fail if update failed
+        if: steps.update.outcome == 'failure'
+        run: |
+          echo "::error::抓取台彩資料失敗,資料未更新 (heartbeat 已提交)"
+          exit 1
