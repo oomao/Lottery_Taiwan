@@ -62,7 +62,8 @@ async function callApi<T>(endpoint: string, month: string): Promise<T> {
       if (attempt < 3) await new Promise((r) => setTimeout(r, 2000 * attempt));
     }
   }
-  throw new Error(`${url} → ${lastErr?.message}`);
+  const cause = (lastErr as (Error & { cause?: Error }) | undefined)?.cause;
+  throw new Error(`${url} → ${lastErr?.message}${cause ? ` (${cause.message})` : ''}`);
 }
 
 // 逐月抓取;本月和上月都失敗 (代表 API 整個掛了/被擋) 就直接丟錯,
@@ -83,6 +84,10 @@ async function fetchMonths(
     } catch (e) {
       failed.push(m);
       console.error(`  ✗ ${label} ${m}: ${(e as Error).message}`);
+      // 在 GitHub Actions 上輸出成 annotation,不用登入也能在 run 頁面看到真正的錯誤
+      if (process.env.GITHUB_ACTIONS && m === months[0]) {
+        console.log(`::error title=${label} ${m}::${(e as Error).message}`.replace(/\r?\n/g, ' '));
+      }
     }
   }
   const recent = months.slice(0, 2);
