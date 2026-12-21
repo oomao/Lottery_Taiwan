@@ -1,10 +1,9 @@
 name: Update Lottery Data
 
 on:
-  schedule:
-    # 台灣時間 21:30 (UTC 13:30) 每天跑一次
-    # 539 開獎時間 20:30,留 1 小時讓官方 API 更新
-    - cron: '30 13 * * *'
+  # 不設每日排程:台彩 API 對 GitHub Actions runner 回 HTTP 403,
+  # 每日更新改由本機工作排程器執行 scripts/local-update.ps1。
+  # 這裡只保留手動觸發。
   workflow_dispatch:
     inputs:
       months_back:
